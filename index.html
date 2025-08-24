@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>حساب الارتفاع الشمسي</title>
+<style>
+  :root{
+    --bg1:#f3f6fb; --bg2:#ffffff;
+    --card:#ffffff; --stroke:#e1e5ee;
+    --text:#1c1c28; --muted:#6b7280;
+    --accent:#3b82f6; --accent2:#22c55e;
+    --radius:16px; --shadow:0 4px 20px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    font-family:"Cairo", Tajawal, sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    padding:20px; color:var(--text);
+  }
+  h1{margin:10px 0 0; font-size:clamp(24px,4vw,36px); text-align:center; color:var(--accent)}
+  .subtitle,.credit{color:var(--muted); text-align:center; margin:4px 0}
+  .card{
+    margin-top:20px;
+    width:min(1100px,100%);
+    background:var(--card);
+    border:1px solid var(--stroke);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:28px;
+    display:flex; flex-direction:column; gap:24px;
+  }
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:30px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .section-title{font-size:15px; color:var(--accent); margin-bottom:14px}
+  label{font-size:14px; color:var(--muted); margin-bottom:6px; display:block}
+  input,select,button{
+    width:100%; padding:10px 12px; border-radius:10px;
+    border:1px solid var(--stroke); font-size:15px;
+    background:#f9fafb; color:var(--text);
+  }
+  .row{display:flex; gap:14px; margin-bottom:12px}
+  .row>*{flex:1}
+  button{cursor:pointer; background:var(--accent); color:#fff; border:none; font-weight:600}
+  button:hover{background:#2563eb}
+  button.secondary{background:#f3f4f6; color:var(--text); border:1px solid var(--stroke)}
+  button.secondary:hover{background:#e5e7eb}
+  .btnrow{display:flex; gap:12px; flex-wrap:wrap; margin-top:10px}
+  .result{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .tile{
+    background:#f9fafb; border:1px solid var(--stroke);
+    border-radius:12px; padding:14px; min-height:80px;
+    display:flex; flex-direction:column; justify-content:center;
+  }
+  .tile .k{font-size:12px; color:var(--muted)}
+  .tile .v{font-size:20px; font-weight:700; color:var(--accent)}
+  .dial{margin:26px auto 0; width:220px; height:220px;
+    border-radius:50%; border:2px solid var(--stroke);
+    background:#fafafa; position:relative;}
+  .needle{
+    width:4px; height:100px; background:var(--accent2);
+    position:absolute; bottom:50%; left:50%;
+    transform-origin:bottom center; border-radius:2px;
+  }
+  .label{position:absolute; font-size:13px; color:var(--muted)}
+  .warning{color:#ef4444; font-size:13px; text-align:center; margin-top:12px; display:none}
+  .footer{text-align:center; color:var(--muted); font-size:12px; margin-top:10px}
+</style>
+</head>
+<body>
+  <h1>حساب الارتفاع الشمسي وأوقات الشمس</h1>
+  <div class="subtitle">احسب الارتفاع الشمسي والسمت وأوقات الشروق والغروب</div>
+  <div class="credit">© 2025 Mohammad Alsoukhni</div>
+
+  <div class="card">
+    <div class="grid">
+      <!-- الإدخالات -->
+      <div>
+        <div class="section-title">الإدخالات</div>
+        <label>المدينة</label>
+        <select id="city">
+          <option value="" selected>اختر...</option>
+          <option value="31.95,35.93,3">عمّان</option>
+          <option value="24.71,46.67,3">الرياض</option>
+          <option value="30.05,31.25,2">القاهرة</option>
+          <option value="21.42,39.82,3">مكة</option>
+        </select>
+        <div class="row">
+          <div><label>خط العرض (°)</label><input type="number" id="lat" step="0.0001"></div>
+          <div><label>خط الطول (°)</label><input type="number" id="lon" step="0.0001"></div>
+        </div>
+        <div class="row">
+          <div><label>التاريخ</label><input type="date" id="date"></div>
+          <div><label>الوقت</label><input type="time" id="time" step="60"></div>
+        </div>
+        <div class="row">
+          <div>
+            <label>المنطقة الزمنية</label>
+            <select id="tzMode">
+              <option value="auto">تلقائي</option>
+              <option value="city">حسب المدينة</option>
+            </select>
+          </div>
+          <div>
+            <label>تعويض المدينة (ساعات)</label>
+            <input type="number" id="tzHours" step="0.5">
+          </div>
+        </div>
+        <div class="btnrow">
+          <button id="calcBtn">احسب</button>
+          <button class="secondary" id="nowBtn" type="button">الآن</button>
+          <button class="secondary" id="locBtn" type="button">استخدم موقعي</button>
+        </div>
+      </div>
+      <!-- النتائج -->
+      <div>
+        <div class="section-title">النتائج</div>
+        <div class="result">
+          <div class="tile"><div class="k">الارتفاع الشمسي</div><div class="v" id="altOut">—</div></div>
+          <div class="tile"><div class="k">السمت</div><div class="v" id="aziOut">—</div></div>
+          <div class="tile"><div class="k">الميل السماوي</div><div class="v" id="decOut">—</div></div>
+          <div class="tile"><div class="k">زاوية الساعة</div><div class="v" id="haOut">—</div></div>
+          <div class="tile"><div class="k">الشروق</div><div class="v" id="riseOut">—</div></div>
+          <div class="tile"><div class="k">الغروب</div><div class="v" id="setOut">—</div></div>
+        </div>
+        <div class="dial">
+          <div class="needle" id="needle"></div>
+          <div class="label" style="left:50%; top:6px; transform:translateX(-50%);">N</div>
+          <div class="label" style="right:6px; top:50%; transform:translateY(-50%);">E</div>
+          <div class="label" style="left:50%; bottom:6px; transform:translateX(-50%);">S</div>
+          <div class="label" style="left:6px; top:50%; transform:translateY(-50%);">W</div>
+        </div>
+        <div id="warn" class="warning"></div>
+      </div>
+    </div>
+    <div class="footer">© 2025 <strong>Mohammad Alsoukhni</strong>. جميع الحقوق محفوظة.</div>
+  </div>
+
+<script>
+// حساب الموقع من اختيار المدينة
+document.getElementById("city").addEventListener("change", e=>{
+  if(e.target.value){
+    let [lat, lon, tz] = e.target.value.split(",");
+    document.getElementById("lat").value = lat;
+    document.getElementById("lon").value = lon;
+    document.getElementById("tzHours").value = tz;
+  }
+});
+// زر الآن
+document.getElementById("nowBtn").addEventListener("click", ()=>{
+  let d = new Date();
+  document.getElementById("date").value = d.toISOString().slice(0,10);
+  document.getElementById("time").value = d.toTimeString().slice(0,5);
+});
+// زر موقعي
+document.getElementById("locBtn").addEventListener("click", ()=>{
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById("lat").value = pos.coords.latitude.toFixed(4);
+    document.getElementById("lon").value = pos.coords.longitude.toFixed(4);
+  }, ()=>alert("تعذر الحصول على الموقع"));
+});
+// الحساب
+document.getElementById("calcBtn").addEventListener("click", ()=>{
+  let lat = parseFloat(document.getElementById("lat").value);
+  let lon = parseFloat(document.getElementById("lon").value);
+  let dateStr = document.getElementById("date").value;
+  let timeStr = document.getElementById("time").value;
+  if(!dateStr || !timeStr || isNaN(lat) || isNaN(lon)) return alert("أدخل القيم كاملة");
+
+  let tz = document.getElementById("tzMode").value=="city" ?
+           parseFloat(document.getElementById("tzHours").value||0) :
+           -new Date().getTimezoneOffset()/60;
+
+  let dt = new Date(dateStr+"T"+timeStr+":00");
+  let jd = julianDay(dt);
+  let T = (jd - 2451545.0)/36525;
+  let L0 = (280.46646+36000.76983*T)%360;
+  let M = 357.52911+35999.05029*T;
+  let e = 0.016708634-0.000042037*T;
+  let C = (1.914602-0.004817*T)*Math.sin(rad(M)) + 0.019993*Math.sin(rad(2*M));
+  let lambda = L0 + C;
+  let eps = 23.439 - 0.00000036*T;
+  let delta = deg(Math.asin(Math.sin(rad(eps))*Math.sin(rad(lambda))));
+  let alpha = deg(Math.atan2(Math.cos(rad(eps))*Math.sin(rad(lambda)), Math.cos(rad(lambda))));
+  let GMST = 18.697374558 + 24.06570982441908*(jd-2451545.0);
+  let LST = (GMST*15 + lon) % 360;
+  let HA = (LST - alpha + 360)%360;
+  if(HA>180) HA-=360;
+
+  let alt = deg(Math.asin(Math.sin(rad(lat))*Math.sin(rad(delta)) +
+               Math.cos(rad(lat))*Math.cos(rad(delta))*Math.cos(rad(HA))));
+  let azi = deg(Math.atan2(-Math.sin(rad(HA)),
+               Math.cos(rad(lat))*Math.tan(rad(delta))-Math.sin(rad(lat))*Math.cos(rad(HA))));
+
+  // شروق وغروب
+  let H0 = deg(Math.acos(-Math.tan(rad(lat))*Math.tan(rad(delta))));
+  let rise = (12 - H0/15) + tz;
+  let set = (12 + H0/15) + tz;
+
+  // تحديث النتائج
+  out("altOut",alt.toFixed(2)+"°");
+  out("aziOut",azi.toFixed(2)+"°");
+  out("decOut",delta.toFixed(2)+"°");
+  out("haOut",HA.toFixed(2)+"°");
+  out("riseOut",toHM(rise));
+  out("setOut",toHM(set));
+
+  document.getElementById("needle").style.transform=`rotate(${azi}deg)`;
+});
+
+function rad(d){return d*Math.PI/180}
+function deg(r){return r*180/Math.PI}
+function julianDay(d){
+  return (d/86400000.0) + 2440587.5;
+}
+function toHM(h){
+  h=(h+24)%24;
+  let m=Math.floor((h%1)*60);
+  return String(Math.floor(h)).padStart(2,"0")+":"+String(m).padStart(2,"0");
+}
+function out(id,val){document.getElementById(id).innerText=val}
+</script>
+</body>
+</html>
